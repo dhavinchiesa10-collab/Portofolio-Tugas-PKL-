@@ -143,9 +143,23 @@
       currentRole = getRoleFromEmail(user.email);
       applyRole();
       showLoading('Memuat data...');
+
+      // Timeout 10 detik — jika gagal, kembali ke login
+      var timeout = setTimeout(function () {
+        hideLoading();
+        showPage('loginPage');
+        toast('Koneksi lambat, silakan coba lagi');
+      }, 10000);
+
       initDash().then(function () {
+        clearTimeout(timeout);
         hideLoading();
         showPage('dashPage');
+      }).catch(function () {
+        clearTimeout(timeout);
+        hideLoading();
+        showPage('loginPage');
+        toast('Gagal memuat data, coba lagi');
       });
     } else {
       hideLoading();
