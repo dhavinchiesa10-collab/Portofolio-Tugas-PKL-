@@ -135,13 +135,14 @@
   /* ================================================================
      AUTH STATE OBSERVER — titik masuk utama
   ================================================================ */
-  showLoading('Memeriksa sesi...');
+  showPage('loginPage'); // Tampilkan login dulu tanpa loading
 
   auth.onAuthStateChanged(function (user) {
     if (user) {
       currentUser = user;
       currentRole = getRoleFromEmail(user.email);
       applyRole();
+      showLoading('Memuat data...');
       initDash().then(function () {
         hideLoading();
         showPage('dashPage');
