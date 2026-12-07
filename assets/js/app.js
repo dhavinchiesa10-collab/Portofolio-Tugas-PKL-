@@ -147,13 +147,13 @@
       applyRole();
       showLoading('Memuat data...');
 
-      // Timeout 8 detik
+      // Timeout 6 detik — backup kalau semua gagal
       var timeout = setTimeout(function () {
         hideLoading();
         auth.signOut();
         showPage('loginPage');
         toast('Koneksi lambat, silakan login kembali');
-      }, 8000);
+      }, 6000);
 
       initDash().then(function () {
         clearTimeout(timeout);
@@ -227,9 +227,21 @@
   var COLL_PROYEK = 'proyek';
 
   function loadProyekFromDB() {
-    return db.collection(COLL_PROYEK)
+    // Promise timeout: reject kalau lebih dari 5 detik
+    var timeoutPromise = new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error('Timeout')); }, 5000);
+    });
+
+    // Coba ambil dari server dulu, kalau timeout fallback ke cache
+    var loadPromise = db.collection(COLL_PROYEK)
       .orderBy('urutan', 'asc')
-      .get()
+      .get({ source: 'server' })
+      .catch(function () {
+        // Kalau server gagal, coba ambil dari cache
+        return db.collection(COLL_PROYEK)
+          .orderBy('urutan', 'asc')
+          .get({ source: 'cache' });
+      })
       .then(function (snap) {
         proyek = [];
         snap.forEach(function (doc) {
@@ -245,6 +257,8 @@
           ]).then(function () { return loadProyekFromDB(); });
         }
       });
+
+    return Promise.race([loadPromise, timeoutPromise]);
   }
 
   function saveProyekToDB(p) {
@@ -592,7 +606,13 @@
 
   function loadProfil() {
     if (!currentUser) return Promise.resolve();
-    return DOC_PROFIL.get().then(function (doc) {
+    // Timeout 5 detik + fallback cache
+    var timeoutP = new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error('Timeout profil')); }, 5000);
+    });
+    var fetchP = DOC_PROFIL.get({ source: 'server' })
+      .catch(function () { return DOC_PROFIL.get({ source: 'cache' }); });
+    return Promise.race([fetchP, timeoutP]).then(function (doc) {
       var data = doc.exists ? doc.data() : {};
       var nama  = data.nama  || currentUser.displayName || currentUser.email.split('@')[0];
       var kelas = data.kelas || 'XII RPL';
@@ -646,7 +666,6 @@
      INIT DASHBOARD
   ================================================================ */
   function initDash() {
-    showLoading('Memuat data...');
     return loadProyekFromDB()
       .then(function () { return loadProfil(); })
       .then(function () {
@@ -655,7 +674,7 @@
       })
       .catch(function (err) {
         hideLoading();
-        toast('Gagal memuat data: ' + err.message);
+        toast('Gagal memuat data: ' + (err.message || 'coba lagi'));
       });
   }
 
