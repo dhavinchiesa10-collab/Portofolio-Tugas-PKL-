@@ -191,27 +191,41 @@
         </div>
       </div>
       <div class="field">
-        <label>Dokumen Proyek <small>(opsional — PDF, Word, PPT, dll)</small></label>
-        <input type="file" class="f-input" id="pDokumenFile" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" />
-        <small style="color:var(--text3);margin-top:4px;display:block">Upload file dokumen dari perangkatmu (PDF, Word, PowerPoint, dll)</small>
-        <div id="dokumenInfo" style="display:none;margin-top:8px;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;display:none;align-items:center;gap:8px">
-          <span style="font-size:20px" id="dokumenIcon">📄</span>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:600;color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="dokumenNama">-</div>
-            <div style="font-size:11px;color:var(--text3)" id="dokumenUkuran"></div>
-          </div>
-          <button type="button" id="hapusDokumenBtn" title="Hapus dokumen" style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--text3);padding:0 4px">✕</button>
-        </div>
+        <label>Dokumen / Notebook <small>(opsional — link Google Drive untuk file .ipynb, PDF, dll)</small></label>
+        <input class="f-input" id="pDokumenLink" placeholder="https://drive.google.com/..." />
+        <small style="color:var(--text3);margin-top:4px;display:block">Paste link Google Drive agar pengunjung bisa mengunduh file</small>
       </div>
       <div class="field">
-        <label>Link Preview <small>(opsional — Google Data Studio, Figma, YouTube, dll)</small></label>
-        <input class="f-input" id="pLink" placeholder="https://datastudio.google.com/reporting/..." />
+        <label>Link Preview 1 <small>(opsional — HTML, Looker Studio, Figma, YouTube, dll)</small></label>
+        <input class="f-input" id="pLink1" placeholder="https://..." />
+        <input class="f-input" style="margin-top:6px" id="pLink1Label" placeholder="Nama tampilan, cth: Heatmap NCR 320 Bogie" />
+      </div>
+      <div class="field">
+        <label>Link Preview 2 <small>(opsional)</small></label>
+        <input class="f-input" id="pLink2" placeholder="https://..." />
+        <input class="f-input" style="margin-top:6px" id="pLink2Label" placeholder="Nama tampilan, cth: Heatmap NCR 612" />
+      </div>
+      <div class="field">
+        <label>Link Preview 3 <small>(opsional)</small></label>
+        <input class="f-input" id="pLink3" placeholder="https://..." />
+        <input class="f-input" style="margin-top:6px" id="pLink3Label" placeholder="Nama tampilan, cth: Heatmap NCR INKA" />
       </div>
       <div class="modal-foot">
         <button type="button" class="btn-cancel" id="modalCancel">Batal</button>
         <button type="submit" class="btn-primary">Simpan</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- ===== MODAL PILIH PREVIEW ===== -->
+<div class="modal-bg" id="pickModal">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-top">
+      <strong id="pickModalTitle">Pilih Preview</strong>
+      <button id="pickModalClose" class="modal-x">✕</button>
+    </div>
+    <div id="pickModalBody" style="display:flex;flex-direction:column;gap:10px;padding:8px 0 4px"></div>
   </div>
 </div>
 

@@ -220,8 +220,8 @@
         // Jika kosong, buat 2 slot default
         if (proyek.length === 0) {
           return Promise.all([
-            db.collection(COLL_PROYEK).add({ judul:'', deskripsi:'', gambar:'', mapel:'', tahun:'', link:'', dokumen:null, dokumenNama:'', urutan:1 }),
-            db.collection(COLL_PROYEK).add({ judul:'', deskripsi:'', gambar:'', mapel:'', tahun:'', link:'', dokumen:null, dokumenNama:'', urutan:2 })
+            db.collection(COLL_PROYEK).add({ judul:'', deskripsi:'', gambar:'', mapel:'', tahun:'', link1:'', link1Label:'', link2:'', link2Label:'', link3:'', link3Label:'', dokumenLink:'', urutan:1 }),
+            db.collection(COLL_PROYEK).add({ judul:'', deskripsi:'', gambar:'', mapel:'', tahun:'', link1:'', link1Label:'', link2:'', link2Label:'', link3:'', link3Label:'', dokumenLink:'', urutan:2 })
           ]).then(function () { return loadProyekFromDB(); });
         }
       });
@@ -235,9 +235,13 @@
       gambar:      p.gambar      || '',
       mapel:       p.mapel       || '',
       tahun:       p.tahun       || '',
-      link:        p.link        || '',
-      dokumen:     p.dokumen     || null,
-      dokumenNama: p.dokumenNama || '',
+      link1:       p.link1       || '',
+      link1Label:  p.link1Label  || '',
+      link2:       p.link2       || '',
+      link2Label:  p.link2Label  || '',
+      link3:       p.link3       || '',
+      link3Label:  p.link3Label  || '',
+      dokumenLink: p.dokumenLink || '',
       urutan:      p.urutan      || Date.now()
     };
     return db.collection(COLL_PROYEK).doc(id).set(data);
@@ -255,6 +259,18 @@
     var ext = nama.split('.').pop().toLowerCase();
     var icons = { pdf: '📕', doc: '📝', docx: '📝', ppt: '📊', pptx: '📊', xls: '📗', xlsx: '📗', txt: '📃' };
     return icons[ext] || '📄';
+  }
+
+  function hasPreview(p) {
+    return !!(p.link1 || p.link2 || p.link3);
+  }
+
+  function getPreviewLinks(p) {
+    var links = [];
+    if (p.link1) links.push({ url: p.link1, label: p.link1Label || 'Preview 1' });
+    if (p.link2) links.push({ url: p.link2, label: p.link2Label || 'Preview 2' });
+    if (p.link3) links.push({ url: p.link3, label: p.link3Label || 'Preview 3' });
+    return links;
   }
 
   function renderBeranda() {
@@ -297,10 +313,10 @@
           '<div class="proyek-desc">'  + esc(p.deskripsi || '') + '</div>' +
           '</div>' +
           '<div class="proyek-footer">' +
-          (p.link    ? '<button class="btn-preview" onclick="APP.preview(\'' + p.id + '\')">👁 Preview</button>' : '') +
-          (p.dokumen ? '<button class="btn-unduh"   onclick="APP.unduh(\''   + p.id + '\')">📥 Unduh Dokumen</button>' : '') +
-          (isAdmin() ? '<button class="btn-primary" onclick="APP.edit(\''    + p.id + '\')">✏️ Edit</button>' : '') +
-          (isAdmin() ? '<button class="btn-cancel"  onclick="APP.del(\''     + p.id + '\')">🗑️ Hapus</button>' : '') +
+          (hasPreview(p) ? '<button class="btn-preview" onclick="APP.preview(\'' + p.id + '\')">👁 Preview</button>' : '') +
+          (p.dokumenLink ? '<button class="btn-unduh" onclick="APP.unduh(\'' + p.id + '\')">📥 Unduh Notebook</button>' : '') +
+          (isAdmin() ? '<button class="btn-primary" onclick="APP.edit(\'' + p.id + '\')">✏️ Edit</button>' : '') +
+          (isAdmin() ? '<button class="btn-cancel"  onclick="APP.del(\'' + p.id + '\')">🗑️ Hapus</button>' : '') +
           '</div>';
 
         grid.appendChild(el2);
@@ -319,7 +335,13 @@
     ge('pDeskripsi').value = p ? (p.deskripsi || '') : '';
     ge('pMapel').value     = p ? (p.mapel     || 'Pemrograman Web') : 'Pemrograman Web';
     ge('pTahun').value     = p ? (p.tahun     || '') : '';
-    ge('pLink').value      = p ? (p.link      || '') : '';
+    ge('pLink1').value      = p ? (p.link1      || '') : '';
+    ge('pLink1Label').value = p ? (p.link1Label || '') : '';
+    ge('pLink2').value      = p ? (p.link2      || '') : '';
+    ge('pLink2Label').value = p ? (p.link2Label || '') : '';
+    ge('pLink3').value      = p ? (p.link3      || '') : '';
+    ge('pLink3Label').value = p ? (p.link3Label || '') : '';
+    ge('pDokumenLink').value = p ? (p.dokumenLink || '') : '';
 
     ge('pGambarFile').value = '';
     if (p && p.gambar) {
@@ -327,17 +349,6 @@
       ge('previewWrap').style.display = 'block';
     } else {
       ge('previewWrap').style.display = 'none';
-    }
-
-    ge('pDokumenFile').value = '';
-    ge('hapusDokumenBtn').dataset.cleared = '';
-    if (p && p.dokumenNama) {
-      ge('dokumenNama').textContent   = p.dokumenNama;
-      ge('dokumenUkuran').textContent = '';
-      ge('dokumenIcon').textContent   = getDokumenIcon(p.dokumenNama);
-      ge('dokumenInfo').style.display = 'flex';
-    } else {
-      ge('dokumenInfo').style.display = 'none';
     }
 
     ge('modal').classList.add('open');
@@ -349,8 +360,6 @@
     editingId = null;
     ge('proyekForm').reset();
     ge('previewWrap').style.display = 'none';
-    ge('dokumenInfo').style.display = 'none';
-    ge('hapusDokumenBtn').dataset.cleared = '';
   }
 
   ge('pGambarFile').addEventListener('change', function () {
@@ -364,29 +373,11 @@
     reader.readAsDataURL(file);
   });
 
-  ge('pDokumenFile').addEventListener('change', function () {
-    var file = this.files[0];
-    if (!file) { ge('dokumenInfo').style.display = 'none'; return; }
-    var ukuranTeks = file.size >= 1024 * 1024
-      ? (file.size / 1024 / 1024).toFixed(1) + ' MB'
-      : (file.size / 1024).toFixed(1) + ' KB';
-    ge('dokumenNama').textContent   = file.name;
-    ge('dokumenUkuran').textContent = ukuranTeks;
-    ge('dokumenIcon').textContent   = getDokumenIcon(file.name);
-    ge('dokumenInfo').style.display = 'flex';
-  });
-
-  ge('hapusDokumenBtn').addEventListener('click', function () {
-    ge('pDokumenFile').value = '';
-    ge('dokumenInfo').style.display = 'none';
-    ge('hapusDokumenBtn').dataset.cleared = 'true';
-  });
-
   ge('addProyekBtn').addEventListener('click', function () {
     showLoading('Menambah slot proyek...');
     var newP = {
       judul:'', deskripsi:'', gambar:'', mapel:'', tahun:'',
-      link:'', dokumen:null, dokumenNama:'',
+      link1:'', link1Label:'', link2:'', link2Label:'', link3:'', link3Label:'', dokumenLink:'',
       urutan: Date.now()
     };
     db.collection(COLL_PROYEK).add(newP).then(function (ref) {
@@ -409,22 +400,22 @@
     var idx = proyek.findIndex(function (p) { return p.id === editingId; });
     if (idx === -1) { closeModal(); return; }
 
-    var fileInput    = ge('pGambarFile');
-    var dokumenInput = ge('pDokumenFile');
-    var gambarLama       = proyek[idx].gambar      || '';
-    var dokumenLama      = proyek[idx].dokumen      || null;
-    var dokumenNamaLama  = proyek[idx].dokumenNama  || '';
-    var cleared          = ge('hapusDokumenBtn').dataset.cleared === 'true';
+    var fileInput  = ge('pGambarFile');
+    var gambarLama = proyek[idx].gambar || '';
 
-    function simpan(gambarData, dokumenData, dokumenNamaData) {
+    function simpan(gambarData) {
       proyek[idx].judul       = judul;
       proyek[idx].deskripsi   = ge('pDeskripsi').value.trim();
       proyek[idx].gambar      = gambarData;
       proyek[idx].mapel       = ge('pMapel').value;
       proyek[idx].tahun       = ge('pTahun').value.trim();
-      proyek[idx].link        = ge('pLink').value.trim();
-      proyek[idx].dokumen     = dokumenData;
-      proyek[idx].dokumenNama = dokumenNamaData;
+      proyek[idx].link1       = ge('pLink1').value.trim();
+      proyek[idx].link1Label  = ge('pLink1Label').value.trim();
+      proyek[idx].link2       = ge('pLink2').value.trim();
+      proyek[idx].link2Label  = ge('pLink2Label').value.trim();
+      proyek[idx].link3       = ge('pLink3').value.trim();
+      proyek[idx].link3Label  = ge('pLink3Label').value.trim();
+      proyek[idx].dokumenLink = ge('pDokumenLink').value.trim();
 
       showLoading('Menyimpan proyek...');
       saveProyekToDB(proyek[idx]).then(function () {
@@ -438,42 +429,21 @@
       });
     }
 
-    function simpanDenganGambar(gambarData) {
-      if (dokumenInput.files && dokumenInput.files[0]) {
-        // Upload dokumen ke Firebase Storage
-        var file = dokumenInput.files[0];
-        var storageRef = storage.ref('dokumen/' + editingId + '_' + file.name);
-        showLoading('Mengupload dokumen...');
-        storageRef.put(file).then(function (snap) {
-          return snap.ref.getDownloadURL();
-        }).then(function (url) {
-          simpan(gambarData, url, file.name);
-        }).catch(function () {
-          hideLoading();
-          toast('Gagal upload dokumen ❌');
-        });
-      } else if (cleared) {
-        simpan(gambarData, null, '');
-      } else {
-        simpan(gambarData, dokumenLama, dokumenNamaLama);
-      }
-    }
-
     if (fileInput.files && fileInput.files[0]) {
       var reader = new FileReader();
-      reader.onload = function (ev) { simpanDenganGambar(ev.target.result); };
+      reader.onload = function (ev) { simpan(ev.target.result); };
       reader.readAsDataURL(fileInput.files[0]);
     } else {
-      simpanDenganGambar(gambarLama);
+      simpan(gambarLama);
     }
   });
 
   /* ================================================================
      MODAL PREVIEW LINK
   ================================================================ */
-  function openPreview(p) {
-    if (!p || !p.link) return;
-    var url = p.link.trim();
+  function openPreview(p, url, label) {
+    if (!url) return;
+    url = url.trim();
     var embedUrl = url;
 
     if (url.indexOf('datastudio.google.com') !== -1 || url.indexOf('lookerstudio.google.com') !== -1) {
@@ -496,7 +466,7 @@
       if (vid2) embedUrl = 'https://www.youtube.com/embed/' + vid2.split('?')[0];
     }
 
-    ge('previewModalTitle').textContent    = p.judul || 'Preview Proyek';
+    ge('previewModalTitle').textContent    = label || (p ? p.judul : 'Preview');
     ge('previewOpenLink').href             = url;
     ge('blockedOpenLink').href             = url;
     ge('previewLoading').style.display     = 'flex';
@@ -529,6 +499,10 @@
     if (e.target === ge('previewModal')) closePreview();
   });
 
+  function closePick() { ge('pickModal').classList.remove('open'); }
+  ge('pickModalClose').addEventListener('click', closePick);
+  ge('pickModal').addEventListener('click', function (e) { if (e.target === ge('pickModal')) closePick(); });
+
   /* ================================================================
      GLOBAL HANDLERS (onclick di HTML)
   ================================================================ */
@@ -549,18 +523,35 @@
     },
     preview: function (id) {
       var p = proyek.find(function (x) { return x.id === id; });
-      if (p) openPreview(p);
+      if (!p) return;
+      var links = getPreviewLinks(p);
+      if (links.length === 1) {
+        // Langsung buka jika hanya 1 link
+        openPreview(p, links[0].url, links[0].label);
+      } else {
+        // Tampilkan modal pilih
+        ge('pickModalTitle').textContent = p.judul || 'Pilih Preview';
+        var body = ge('pickModalBody');
+        body.innerHTML = '';
+        links.forEach(function (lnk) {
+          var btn = document.createElement('button');
+          btn.className = 'btn-preview';
+          btn.style.cssText = 'width:100%;padding:12px;text-align:left;font-size:13px';
+          btn.textContent = '👁 ' + lnk.label;
+          btn.addEventListener('click', function () {
+            closePick();
+            openPreview(p, lnk.url, lnk.label);
+          });
+          body.appendChild(btn);
+        });
+        ge('pickModal').classList.add('open');
+      }
     },
     unduh: function (id) {
       var p = proyek.find(function (x) { return x.id === id; });
-      if (!p || !p.dokumen) return;
-      var a = document.createElement('a');
-      a.href     = p.dokumen;
-      a.download = p.dokumenNama || 'dokumen';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      toast('Mengunduh ' + (p.dokumenNama || 'dokumen') + ' 📥');
+      if (!p || !p.dokumenLink) return;
+      window.open(p.dokumenLink, '_blank');
+      toast('Membuka link unduhan 📥');
     }
   };
 
