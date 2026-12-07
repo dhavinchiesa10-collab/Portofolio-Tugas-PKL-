@@ -18,6 +18,9 @@
   var db      = firebase.firestore();
   var storage = firebase.storage();
 
+  // Aktifkan cache offline agar loading lebih cepat
+  db.enablePersistence({ synchronizeTabs: true }).catch(function () {});
+
   /* ================================================================
      HELPERS
   ================================================================ */
@@ -144,12 +147,13 @@
       applyRole();
       showLoading('Memuat data...');
 
-      // Timeout 10 detik — jika gagal, kembali ke login
+      // Timeout 8 detik
       var timeout = setTimeout(function () {
         hideLoading();
+        auth.signOut();
         showPage('loginPage');
-        toast('Koneksi lambat, silakan coba lagi');
-      }, 10000);
+        toast('Koneksi lambat, silakan login kembali');
+      }, 8000);
 
       initDash().then(function () {
         clearTimeout(timeout);
@@ -158,6 +162,7 @@
       }).catch(function () {
         clearTimeout(timeout);
         hideLoading();
+        auth.signOut();
         showPage('loginPage');
         toast('Gagal memuat data, coba lagi');
       });
