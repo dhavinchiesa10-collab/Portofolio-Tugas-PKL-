@@ -536,19 +536,6 @@
     ge('previewModal').classList.add('open');
   }
 
-    ge('previewOpenLink').href             = url;
-    ge('blockedOpenLink').href             = url;
-    ge('previewLoading').style.display     = 'flex';
-    ge('previewBlocked').style.display     = 'none';
-    ge('previewIframe').style.display      = 'block';
-
-    var iframe = ge('previewIframe');
-    iframe.onload  = function () { ge('previewLoading').style.display = 'none'; };
-    iframe.onerror = function () { showPreviewBlocked(); };
-    iframe.src = embedUrl;
-    ge('previewModal').classList.add('open');
-  }
-
   function showPreviewBlocked() {
     ge('previewLoading').style.display = 'none';
     ge('previewBlocked').style.display = 'flex';
