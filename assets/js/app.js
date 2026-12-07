@@ -145,29 +145,20 @@
       currentUser = user;
       currentRole = getRoleFromEmail(user.email);
       applyRole();
-      showLoading('Memuat data...');
 
-      // Timeout 6 detik — backup kalau semua gagal
-      var timeout = setTimeout(function () {
-        hideLoading();
-        auth.signOut();
-        showPage('loginPage');
-        toast('Koneksi lambat, silakan login kembali');
-      }, 6000);
+      // Langsung tampilkan dashboard, load data di background
+      showPage('dashPage');
+      renderBeranda(); // render dulu dengan data kosong
 
-      initDash().then(function () {
-        clearTimeout(timeout);
-        hideLoading();
-        showPage('dashPage');
-      }).catch(function () {
-        clearTimeout(timeout);
-        hideLoading();
-        auth.signOut();
-        showPage('loginPage');
-        toast('Gagal memuat data, coba lagi');
-      });
+      // Load data Firestore di background — tanpa blocking
+      loadProyekFromDB()
+        .then(function () { return loadProfil(); })
+        .then(function () { renderBeranda(); })
+        .catch(function (err) {
+          toast('Data tidak dapat dimuat: ' + (err.message || 'coba refresh'));
+        });
+
     } else {
-      hideLoading();
       showPage('loginPage');
     }
   });
@@ -249,12 +240,18 @@
           d.id = doc.id;
           proyek.push(d);
         });
-        // Jika kosong, buat 2 slot default
+        // Jika kosong, buat 2 slot default (tanpa rekursi)
         if (proyek.length === 0) {
-          return Promise.all([
-            db.collection(COLL_PROYEK).add({ judul:'', deskripsi:'', gambar:'', mapel:'', tahun:'', link1:'', link1Label:'', link2:'', link2Label:'', link3:'', link3Label:'', dokumenLink:'', urutan:1 }),
-            db.collection(COLL_PROYEK).add({ judul:'', deskripsi:'', gambar:'', mapel:'', tahun:'', link1:'', link1Label:'', link2:'', link2Label:'', link3:'', link3Label:'', dokumenLink:'', urutan:2 })
-          ]).then(function () { return loadProyekFromDB(); });
+          var id1 = 'default_1_' + Date.now();
+          var id2 = 'default_2_' + Date.now();
+          var blank = { judul:'', deskripsi:'', gambar:'', mapel:'', tahun:'', link1:'', link1Label:'', link2:'', link2Label:'', link3:'', link3Label:'', dokumenLink:'' };
+          proyek = [
+            Object.assign({}, blank, { id: id1, urutan: 1 }),
+            Object.assign({}, blank, { id: id2, urutan: 2 })
+          ];
+          // Simpan ke Firestore di background, tidak blocking
+          db.collection(COLL_PROYEK).doc(id1).set(Object.assign({}, blank, { urutan: 1 })).catch(function(){});
+          db.collection(COLL_PROYEK).doc(id2).set(Object.assign({}, blank, { urutan: 2 })).catch(function(){});
         }
       });
 
