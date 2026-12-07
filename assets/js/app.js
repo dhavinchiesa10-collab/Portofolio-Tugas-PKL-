@@ -97,7 +97,12 @@
 
     auth.signInWithEmailAndPassword(email, pwd)
       .catch(function (err) {
-        ge('pwdErr').textContent = 'Email atau password salah';
+        var msg = 'Email atau password salah';
+        if (err.code === 'auth/network-request-failed') msg = 'Tidak ada koneksi internet';
+        else if (err.code === 'auth/too-many-requests')  msg = 'Terlalu banyak percobaan, coba lagi nanti';
+        else if (err.code === 'auth/user-disabled')      msg = 'Akun dinonaktifkan';
+        ge('pwdErr').textContent = msg;
+        toast('Error: ' + (err.code || err.message));
         ge('loginBtn').disabled  = false;
         ge('loginBtn').textContent = 'Masuk';
       });
@@ -109,10 +114,10 @@
     ge('loginBtn').disabled = true;
     ge('loginBtn').textContent = 'Masuk...';
     auth.signInWithEmailAndPassword('tamu@smkrpl.com', 'tamu123')
-      .catch(function () {
+      .catch(function (err) {
         ge('loginBtn').disabled   = false;
         ge('loginBtn').textContent = 'Masuk';
-        toast('Gagal masuk sebagai pengunjung');
+        toast('Gagal masuk sebagai pengunjung: ' + (err.code || err.message));
       });
   });
 
