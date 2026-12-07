@@ -513,3 +513,14 @@ body.is-viewer .viewer-banner { display: flex; }
 /* Profil edit section — hanya admin */
 .admin-only-block { display: none; }
 body.is-admin .admin-only-block { display: block; }
+
+/* ===== TAB PREVIEW ===== */
+.preview-tab {
+  padding: 7px 14px; border-radius: var(--r) var(--r) 0 0;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  background: var(--bg); color: var(--text2);
+  border: 1px solid var(--border); border-bottom: none;
+  transition: background .15s, color .15s;
+}
+.preview-tab:hover { background: var(--accent-lt); color: var(--accent); }
+.preview-tab.active { background: var(--card); color: var(--accent); border-bottom: 2px solid var(--card); }

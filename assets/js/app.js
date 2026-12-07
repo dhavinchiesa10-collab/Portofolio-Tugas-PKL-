@@ -441,32 +441,65 @@
   /* ================================================================
      MODAL PREVIEW LINK
   ================================================================ */
-  function openPreview(p, url, label) {
-    if (!url) return;
-    url = url.trim();
-    var embedUrl = url;
+  function openPreview(p, links) {
+    if (!links || links.length === 0) return;
 
-    if (url.indexOf('datastudio.google.com') !== -1 || url.indexOf('lookerstudio.google.com') !== -1) {
-      var match = url.match(/reporting\/([a-zA-Z0-9_-]+)/);
-      if (match) {
-        var pageMatch = url.match(/\/page\/([a-zA-Z0-9_-]+)/);
-        var base = 'https://datastudio.google.com/embed/reporting/' + match[1];
-        embedUrl = pageMatch ? base + '/page/' + pageMatch[1] : base;
-      } else {
-        embedUrl = url.replace('datastudio.google.com/reporting', 'datastudio.google.com/embed/reporting')
-                      .replace('lookerstudio.google.com/reporting', 'lookerstudio.google.com/embed/reporting');
-      }
-    } else if (url.indexOf('figma.com') !== -1) {
-      embedUrl = 'https://www.figma.com/embed?embed_host=share&url=' + encodeURIComponent(url);
-    } else if (url.indexOf('youtube.com/watch') !== -1) {
-      var vid = url.match(/[?&]v=([^&#]+)/);
-      if (vid) embedUrl = 'https://www.youtube.com/embed/' + vid[1];
-    } else if (url.indexOf('youtu.be/') !== -1) {
-      var vid2 = url.split('youtu.be/')[1];
-      if (vid2) embedUrl = 'https://www.youtube.com/embed/' + vid2.split('?')[0];
+    var tabsEl  = ge('previewTabs');
+    var iframe  = ge('previewIframe');
+
+    // Buat tab jika lebih dari 1 link
+    tabsEl.innerHTML = '';
+    if (links.length > 1) {
+      tabsEl.style.display = 'flex';
+      links.forEach(function (lnk, i) {
+        var btn = document.createElement('button');
+        btn.textContent = lnk.label;
+        btn.className   = 'preview-tab' + (i === 0 ? ' active' : '');
+        btn.addEventListener('click', function () {
+          tabsEl.querySelectorAll('.preview-tab').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          loadIframe(lnk.url);
+        });
+        tabsEl.appendChild(btn);
+      });
+    } else {
+      tabsEl.style.display = 'none';
     }
 
-    ge('previewModalTitle').textContent    = label || (p ? p.judul : 'Preview');
+    function buildEmbedUrl(url) {
+      url = url.trim();
+      if (url.indexOf('datastudio.google.com') !== -1 || url.indexOf('lookerstudio.google.com') !== -1) {
+        var match = url.match(/reporting\/([a-zA-Z0-9_-]+)/);
+        if (match) {
+          var pageMatch = url.match(/\/page\/([a-zA-Z0-9_-]+)/);
+          var base = 'https://datastudio.google.com/embed/reporting/' + match[1];
+          return pageMatch ? base + '/page/' + pageMatch[1] : base;
+        }
+        return url.replace('datastudio.google.com/reporting', 'datastudio.google.com/embed/reporting')
+                  .replace('lookerstudio.google.com/reporting', 'lookerstudio.google.com/embed/reporting');
+      }
+      if (url.indexOf('figma.com') !== -1) return 'https://www.figma.com/embed?embed_host=share&url=' + encodeURIComponent(url);
+      if (url.indexOf('youtube.com/watch') !== -1) { var v = url.match(/[?&]v=([^&#]+)/); if (v) return 'https://www.youtube.com/embed/' + v[1]; }
+      if (url.indexOf('youtu.be/') !== -1) { var v2 = url.split('youtu.be/')[1]; if (v2) return 'https://www.youtube.com/embed/' + v2.split('?')[0]; }
+      return url;
+    }
+
+    function loadIframe(url) {
+      ge('previewLoading').style.display  = 'flex';
+      ge('previewBlocked').style.display  = 'none';
+      iframe.style.display = 'block';
+      ge('previewOpenLink').href  = url;
+      ge('blockedOpenLink').href  = url;
+      iframe.onload  = function () { ge('previewLoading').style.display = 'none'; };
+      iframe.onerror = function () { showPreviewBlocked(); };
+      iframe.src = buildEmbedUrl(url);
+    }
+
+    ge('previewModalTitle').textContent = p ? p.judul : (links[0].label || 'Preview');
+    loadIframe(links[0].url);
+    ge('previewModal').classList.add('open');
+  }
+
     ge('previewOpenLink').href             = url;
     ge('blockedOpenLink').href             = url;
     ge('previewLoading').style.display     = 'flex';
@@ -499,10 +532,6 @@
     if (e.target === ge('previewModal')) closePreview();
   });
 
-  function closePick() { ge('pickModal').classList.remove('open'); }
-  ge('pickModalClose').addEventListener('click', closePick);
-  ge('pickModal').addEventListener('click', function (e) { if (e.target === ge('pickModal')) closePick(); });
-
   /* ================================================================
      GLOBAL HANDLERS (onclick di HTML)
   ================================================================ */
@@ -525,27 +554,8 @@
       var p = proyek.find(function (x) { return x.id === id; });
       if (!p) return;
       var links = getPreviewLinks(p);
-      if (links.length === 1) {
-        // Langsung buka jika hanya 1 link
-        openPreview(p, links[0].url, links[0].label);
-      } else {
-        // Tampilkan modal pilih
-        ge('pickModalTitle').textContent = p.judul || 'Pilih Preview';
-        var body = ge('pickModalBody');
-        body.innerHTML = '';
-        links.forEach(function (lnk) {
-          var btn = document.createElement('button');
-          btn.className = 'btn-preview';
-          btn.style.cssText = 'width:100%;padding:12px;text-align:left;font-size:13px';
-          btn.textContent = '👁 ' + lnk.label;
-          btn.addEventListener('click', function () {
-            closePick();
-            openPreview(p, lnk.url, lnk.label);
-          });
-          body.appendChild(btn);
-        });
-        ge('pickModal').classList.add('open');
-      }
+      if (links.length === 0) return;
+      openPreview(p, links);
     },
     unduh: function (id) {
       var p = proyek.find(function (x) { return x.id === id; });
