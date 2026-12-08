@@ -1,7 +1,7 @@
-<style>tr:nth-child(odd) td, tr:nth-child(odd) th { background-color: inherit !important; color: inherit !important; opacity: 1 !important; } tr:nth-child(odd) { background-color: inherit !important; opacity: 1 !important; }</style>
+
     <!DOCTYPE html>
     <html lang="id">
-    <head>
+    <head><style>body{background:#fff!important;color:#111!important}tr:nth-child(odd){background:#fff!important}tr:nth-child(odd) td,tr:nth-child(odd) th{background:#fff!important;color:#111!important}</style>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -555,4 +555,4 @@
 
     </body>
     </html>
-    
+    <script>document.addEventListener("DOMContentLoaded",function(){function fixRows(){var rows=document.querySelectorAll("tr");rows.forEach(function(r,i){if(i%2===0){r.style.backgroundColor="";r.style.opacity="1";r.querySelectorAll("td,th").forEach(function(c){c.style.backgroundColor="";c.style.opacity="1";c.style.color="";})}});} fixRows();var obs=new MutationObserver(fixRows);obs.observe(document.body,{childList:true,subtree:true});});</script>
