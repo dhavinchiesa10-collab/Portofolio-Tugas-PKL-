@@ -577,7 +577,6 @@
       var p = proyek.find(function (x) { return x.id === id; });
       if (!p) return;
       var links = getPreviewLinks(p);
-      toast('DEBUG: ' + links.length + ' link ditemukan. link1=' + (p.link1 ? 'ada' : 'kosong') + ' link2=' + (p.link2 ? 'ada' : 'kosong') + ' link3=' + (p.link3 ? 'ada' : 'kosong'));
       if (links.length === 0) return;
       openPreview(p, links);
     },
